@@ -1,0 +1,86 @@
+package dev.zeka.core.memory
+
+import dev.zeka.core.util.Ids
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+
+@Serializable
+data class MemoryRecord(
+    val id: String = Ids.new("mem_"),
+    val content: String = "",
+    val category: String = "general",
+    val source: String? = null,
+    val importance: Float = 0.5f,
+    val tags: List<String> = emptyList(),
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+interface MemoryStore {
+    fun all(): List<MemoryRecord>
+    fun add(record: MemoryRecord)
+    fun delete(id: String)
+    fun clear()
+}
+
+class InMemoryMemoryStore : MemoryStore {
+    private val records = mutableListOf<MemoryRecord>()
+    override fun all(): List<MemoryRecord> = records.toList()
+    override fun add(record: MemoryRecord) { records.add(record) }
+    override fun delete(id: String) { records.removeAll { it.id == id } }
+    override fun clear() { records.clear() }
+}
+
+class FileMemoryStore(private val file: File) : MemoryStore {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val serializer = ListSerializer(MemoryRecord.serializer())
+    private var records: List<MemoryRecord> = emptyList()
+    init { load() }
+    override fun all(): List<MemoryRecord> = records
+    override fun add(record: MemoryRecord) { records = (records + record).distinctBy { it.id }; save() }
+    override fun delete(id: String) { records = records.filterNot { it.id == id }; save() }
+    override fun clear() { records = emptyList(); save() }
+    private fun load() { records = runCatching { json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList()) }
+    private fun save() { file.writeText(json.encodeToString(serializer, records)) }
+}
+
+class MemoryService(private val store: MemoryStore) {
+    fun add(content: String, category: String = "general", source: String? = null, importance: Float = 0.5f, tags: List<String> = emptyList()): MemoryRecord {
+        val record = MemoryRecord(content = content, category = category, source = source, importance = importance, tags = tags)
+        store.add(record)
+        return record
+    }
+    fun get(id: String): MemoryRecord? = store.all().firstOrNull { it.id == id }
+    fun update(id: String, content: String): MemoryRecord? {
+        val updated = store.all().firstOrNull { it.id == id }?.copy(content = content) ?: return null
+        store.delete(id)
+        store.add(updated)
+        return updated
+    }
+    fun merge(ids: List<String>): MemoryRecord? {
+        val found = ids.mapNotNull { id -> store.all().firstOrNull { it.id == id } }
+        val merged = found.firstOrNull() ?: return null
+        store.delete(merged.id)
+        return store.add(merged.copy(content = found.joinToString(" / ")))
+    }
+    fun detectContradictions(newContent: String): List<String> {
+        val contradictions = mutableListOf<String>()
+        store.all().forEach { memory ->
+            val old = memory.content.lowercase()
+            val now = newContent.lowercase()
+            val positive = old.contains("sever") || old.contains("istem")
+            val negative = now.contains("sevmez") || now.contains("istemez")
+            if (positive && negative) contradictions.add("${memory.content} <-> ${newContent}")
+        }
+        return contradictions
+    }
+    fun search(query: String): List<MemoryRecord> {
+        val q = query.lowercase()
+        return store.all().filter { it.content.lowercase().contains(q) || it.category.lowercase().contains(q) || it.tags.any { t -> t.lowercase().contains(q) } }
+    }
+    fun all(): List<MemoryRecord> = store.all()
+    fun delete(id: String) = store.delete(id)
+}
