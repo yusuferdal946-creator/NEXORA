@@ -29,17 +29,19 @@ Sohbet · Ajanlar · Görevler · Hafıza · Projeler · Otomasyonlar · Cihaz S
 
 Gereksinimler: JDK 17, Android SDK (compileSdk 35), Gradle 8.9.
 
-```bash
-# Çekirdek birim testleri
-./gradlew :core:test
+Depoda `gradle-wrapper.jar` yoktur. Yerelde bir kez `gradle wrapper --gradle-version 8.9` çalıştırın
+(veya Android Studio ile açın). GitHub Actions doğrudan `gradle` kullanır.
 
-# Debug APK üretimi
-./gradlew :app:assembleDebug
+```bash
+gradle :core:test            # çekirdek birim testleri
+gradle :app:assembleDebug    # debug APK
 ```
 
 APK çıktısı: `app/build/outputs/apk/debug/app-debug.apk`
 
-GitHub Actions (` .github/workflows/android.yml`) `main` dalına her gönderimde testleri çalıştırır ve APK yapılandırmasını yükler.
+GitHub Actions (`.github/workflows/android.yml`) testleri çalıştırır ve APK'yı **Artifacts** bölümüne yükler.
+
+**Güncel durum için `DURUM_RAPORU.md` dosyasına bakın** (çalışan/çalışmayan özellikler, bilinen sorunlar).
 
 ## Dokümanlar
 
@@ -55,3 +57,8 @@ GitHub Actions (` .github/workflows/android.yml`) `main` dalına her gönderimde
 ## Not
 
 Bu depo, eski Zyren deposundan bağımsızdır; mevcut hiçbir depo silinmemiş veya üzerine yazılmamıştır.
+
+## Yerel Yapay Zekâ (cihaz üstü)
+Motor: Google MediaPipe LLM Inference (`tasks-genai`), CPU. Varsayılan model: Qwen2.5-1.5B-Instruct (q8, ~1,6 GB, `.task`).
+Model APK'ya gömülü değildir: Ayarlar → Model Sağlayıcısı → Yerel model → **İndir** (veya sohbete "modeli indir" yaz).
+İndirildikten sonra internet olmadan çalışır. Detay ve doğrulama durumu: `DURUM_RAPORU.md`.

@@ -12,7 +12,9 @@ Testler geliştirmeyle birlikte yürütülür. Çekirdek mantık saf Kotlin/JVM 
 | Modül | Kapsam |
 |---|---|
 | `MemoryTest` | ekleme, arama, güncelleme, silme, birleştirme, çelişki tespiti |
-| `LocalBrainTest` | selamlama, hafıza enjeksiyonu, boş mesaj geri dönüşü |
+| `LlmEngineTest` | sağlayıcı ayrımı, hafıza bağlamı/gizlilik, anlaşılır hata mesajları |
+| `IntentRouterTest`, `ActionDispatcherTest` | niyet ayrıştırma, onay akışı, görev/proje/hafıza/yedek/komut |
+| `ChatTemplateTest`, `CommandRunnerTest` | model istem şablonu, komut güvenlik sınırı |
 | `SecurityTest` | onay akışı, AES-GCM şifreleme turu, acil durdurma |
 | `JsonUtilTest` | JSON içerik çıkarma, kaçış/kaçış çözme |
 

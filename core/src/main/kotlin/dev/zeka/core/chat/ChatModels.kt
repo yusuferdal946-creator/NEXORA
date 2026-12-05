@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 data class ChatMessage(
     val role: ChatMessage.Role = ChatMessage.Role.USER,
     val content: String = "",
+    /** true ise bu mesajı bir dil modeli DEĞİL, uygulama üretti (sistem bildirimi, işlem sonucu, hata). */
+    val fromApp: Boolean = false,
+    /** Model yanıtlarında hangi sağlayıcının ürettiği: "local", "openai", "ollama". */
+    val provider: String? = null,
 ) {
     enum class Role { SYSTEM, USER, ASSISTANT }
 }

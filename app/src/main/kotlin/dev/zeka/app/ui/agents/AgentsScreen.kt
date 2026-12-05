@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Filled
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,6 +45,7 @@ fun AgentsScreen(container: AppContainer, onOpenMenu: () -> Unit) {
     var taskInput by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<AgentResult>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
+    var errorText by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -90,8 +91,15 @@ fun AgentsScreen(container: AppContainer, onOpenMenu: () -> Unit) {
                     if (taskInput.isNotBlank()) {
                         busy = true
                         scope.launch {
-                            results = container.orchestrator.delegate(taskInput, listOf(selectedRole))
-                            busy = false
+                            try {
+                                results = container.orchestrator.delegate(taskInput, listOf(selectedRole))
+                                errorText = null
+                            } catch (e: Exception) {
+                                results = emptyList()
+                                errorText = "Hata: ${e.message}"
+                            } finally {
+                                busy = false
+                            }
                         }
                     }
                 },
@@ -103,6 +111,7 @@ fun AgentsScreen(container: AppContainer, onOpenMenu: () -> Unit) {
             if (busy) {
                 CircularProgressIndicator()
             }
+            errorText?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             results.forEach { r ->
                 Card(modifier = Modifier.fillMaxWidth()) {

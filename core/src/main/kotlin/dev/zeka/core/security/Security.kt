@@ -64,6 +64,11 @@ class SecurityManager {
         audit("emergency_stop", "Acil durdurma etkinleştirildi", RiskLevel.CRITICAL)
     }
 
+    fun clearEmergencyStop() {
+        stopped = false
+        audit("emergency_resume", "Acil durdurma kullanıcı tarafından kaldırıldı", RiskLevel.HIGH)
+    }
+
     fun isStopped(): Boolean = stopped
 
     fun audit(action: String, detail: String, risk: RiskLevel = RiskLevel.LOW) {

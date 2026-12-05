@@ -47,7 +47,7 @@ class LessonsStore(private val file: File) {
     fun findRelevant(error: String): List<Lesson> {
         val e = error.lowercase()
         return lessons.filter { l ->
-            l.whatFailed.lowercase().split(Regex("\\W+")).any { it.length > 3 && e.contains(it) }
+            l.whatFailed.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).any { it.length > 3 && e.contains(it) }
         }
     }
 
@@ -62,6 +62,6 @@ class LessonsStore(private val file: File) {
 
     private fun persist() {
         file.parentFile?.mkdirs()
-        file.writeText(json.encodeToString(lessons))
+        file.writeText(json.encodeToString(lessons.toList()))
     }
 }

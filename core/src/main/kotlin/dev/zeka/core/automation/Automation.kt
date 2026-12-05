@@ -70,6 +70,6 @@ class AutomationManager(private val file: File) {
 
     private fun persist() {
         file.parentFile?.mkdirs()
-        file.writeText(json.encodeToString(automations))
+        file.writeText(json.encodeToString(automations.toList()))
     }
 }

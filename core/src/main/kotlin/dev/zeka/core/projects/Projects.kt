@@ -99,6 +99,6 @@ class ProjectManager(private val file: File) {
 
     private fun persist() {
         file.parentFile?.mkdirs()
-        file.writeText(json.encodeToString(projects))
+        file.writeText(json.encodeToString(projects.toList()))
     }
 }

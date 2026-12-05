@@ -21,7 +21,8 @@ class ConversationRepository(private val file: File) {
 
     @Synchronized
     fun create(title: String = "Yeni sohbet"): Conversation {
-        val c = Conversation(Ids.new("conv_"), title)
+        val now = System.currentTimeMillis()
+        val c = Conversation(Ids.new("conv_"), title, createdAt = now, updatedAt = now)
         conversations.add(c)
         persist()
         return c
@@ -51,6 +52,6 @@ class ConversationRepository(private val file: File) {
 
     private fun persist() {
         file.parentFile?.mkdirs()
-        file.writeText(json.encodeToString(conversations))
+        file.writeText(json.encodeToString(conversations.toList()))
     }
 }

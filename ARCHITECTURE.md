@@ -16,7 +16,7 @@ Sistem, paylaşılan bir **çekirdek mantık** etrafında inşa edilir. Çekirde
 |  core (paylaşılan, saf Kotlin/JVM)                         |
 |  - chat: ChatMessage, Conversation, Summarizer, Folder     |
 |  - memory: MemoryService, MemoryStore, LessonsStore        |
-|  - llm: LlmProvider, LocalBrain, OpenAIAdapter, Ollama,    |
+|  - llm: LlmProvider, ChatTemplate, OpenAIAdapter, OllamaAdapter,    |
 |         Critique                                            |
 |  - agents: AgentRegistry, Orchestrator                     |
 |  - tasks: TaskManager, Task, Scheduler                     |
@@ -93,3 +93,11 @@ Kullanıcı ayarlardan sağlayıcı seçer. API anahtarları kaynak kodunda değ
 ## Android Yol Haritası
 
 İlk sürüm tek modüllü bir Android uygulamasıdır. İleride `app` (telefon), `tv` (Android TV), `desktop` (masaüstü) ve `web` istemcileri aynı `core` modülüne bağlanacaktır.
+
+
+## Güncel akış (tek sohbet ekranı)
+Kullanıcı mesajı → `ActionDispatcher.route` (kural tabanlı `IntentRouter`) →
+ - tanınan komut: mevcut sistem (görev/proje/hafıza/otomasyon/güvenlik/yedek/çalışma alanı/komut/yerel model) çalışır,
+   riskli işlemler onay ister, sonuç aynı sohbette **uygulama mesajı** olarak görünür;
+ - tanınmayan: `LlmEngine.generate` → seçili sağlayıcı (yerel model | OpenAI uyumlu API | ağdaki Ollama).
+Yerel model: app modülünde `LocalModelManager` (MediaPipe LLM Inference, CPU) → `LocalModelProvider`.

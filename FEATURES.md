@@ -1,3 +1,5 @@
+> **Uyarı:** Bu tablodaki durumlar plan düzeyindedir ve gerçek durumu yansıtmayabilir (ör. `LlmEngine.compare`, persona ayarı yoktur; Yerel Beyin gerçek bir model değildir). Doğrulanmış durum için `DURUM_RAPORU.md` dosyasına bakın.
+
 # NEXORA — Özellik Envanteri
 
 Durumlar: **Planlandı** · **Geliştiriliyor** · **Test ediliyor** · **Tamamlandı** · **Engellendi**

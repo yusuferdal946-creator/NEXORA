@@ -2,14 +2,14 @@ name: Android CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   pull_request:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,22 +20,48 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Android SDK: GitHub ubuntu imajında hazır gelir; platform/derleme araçlarını garantiye al.
+      - name: Ensure Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
+          else
+            echo "sdkmanager bulunamadı; imajdaki hazır SDK kullanılacak."
+          fi
+
+      # Depoda gradle-wrapper.jar bulunmaz (ikili dosya); Gradle doğrudan kurulur.
+      # AGP 8.7 için en az Gradle 8.9 gerekir.
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Generate Gradle wrapper
-        run: gradle wrapper --gradle-version 8.9
-
       - name: Run core unit tests
-        run: ./gradlew :core:test --no-daemon
+        id: tests
+        run: gradle :core:test --no-daemon --stacktrace
 
+      # Testler başarısız olsa bile APK üretilir (iş yine de kırmızı görünür).
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        id: apk
+        if: ${{ !cancelled() }}
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK artifact
+      - name: Upload test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-test-report
+          path: |
+            core/build/reports/tests/test/
+            core/build/test-results/test/
+          if-no-files-found: ignore
+
+      - name: Upload debug APK
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: nexora-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
