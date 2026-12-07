@@ -16,8 +16,7 @@ class Workspace(private val root: File) {
         root.mkdirs()
     }
 
-    /** Kök dizinin kanonik yolu (sembolik bağlantılar çözülmüş). */
-    fun rootPath(): String = runCatching { root.canonicalPath }.getOrElse { root.absolutePath }
+    fun rootPath(): String = root.absolutePath
 
     /** Göreli yolu kök dizine çözer; kök dışına çıkmayı reddeder. */
     fun resolve(relative: String): File {
@@ -34,7 +33,7 @@ class Workspace(private val root: File) {
         val targetPath: Path = target.toPath()
         if (Files.isSymbolicLink(targetPath)) {
             val real = targetPath.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS)
-            require(real.toString() == rootCanonical || real.toString().startsWith(rootCanonical + File.separator)) {
+            require(real.toString().startsWith(rootCanonical)) {
                 "Güvenlik: sembolik bağlantı çalışma alanı dışına işaret ediyor: $relative"
             }
         }

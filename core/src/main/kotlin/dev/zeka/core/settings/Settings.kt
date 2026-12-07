@@ -8,12 +8,10 @@ data class AppSettings(
     val openAiApiKey: String = "",
     val openAiModel: String = "",
     val ollamaBaseUrl: String = "",
-    val ollamaModel: String = "",
-    /** Boş ise varsayılan model adresi kullanılır (yalnızca HTTPS). */
-    val localModelUrl: String = "",
+    val ollamaModel: String = "",\n    val geminiModel: String = "gemini-2.5-flash",
+    val localBrainEnabled: Boolean = true,
+    val localBrainModel: String = "llama3.2",
     val memoryEnabled: Boolean = true,
-    /** Hafıza kayıtları OpenAI/Ollama gibi ağ sağlayıcılarına gönderilsin mi? Varsayılan: hayır. */
-    val shareMemoryWithRemote: Boolean = false,
     val technicalMode: Boolean = false,
     val tutorialMode: Boolean = false,
     val creativeMode: Boolean = false,

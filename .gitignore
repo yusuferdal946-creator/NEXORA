@@ -11,7 +11,3 @@
 *.aab
 *.keystore
 !debug.keystore
-
-# Geliştirme aracı çıktıları
-.polydev/
-uploads/

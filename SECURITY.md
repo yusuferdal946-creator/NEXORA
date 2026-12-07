@@ -36,35 +36,8 @@ Tüm kritik işlemler `AuditEntry` (zaman, eylem, ayrıntı, risk) olarak kayded
 
 ## API Anahtarı Saklama
 
-Anahtar Ayarlar ekranından girilir, ekranda maskelenir ve **Android Keystore** (AES-256-GCM, anahtar cihazdan çıkmaz)
-ile şifrelenerek ayrı bir depoda saklanır; ayar JSON'una **yazılmaz**. Eski sürümdeki düz metin anahtar ilk açılışta
-kayıpsız taşınır. Keystore kullanılamazsa düz metne geri dönülmez, anahtar saklanmaz ve kullanıcı uyarılır.
-Anahtar HTTPS olmayan uç noktaya gönderilmez; hata mesajlarından silinir (`[gizli]`). `allowBackup=false`.
-
-## Komut Çalıştırma (CommandRunner)
-
-- Çalıştırıcının KENDİ kuralı: `userConfirmed=true` olmadan hiçbir komut çalışmaz. Sohbette her komut önce onay kartı gösterir
-  (`SecurityManager` onay kaydı + denetim günlüğü).
-- İzin listesi yalnızca Android'de bulunması beklenen temel komutlardır (ls, cat, echo, pwd, mkdir, touch, cp, mv, rm, find, grep,
-  head, tail, wc, sort). python/node/git/gradle/kotlinc gibi yorumlayıcı ve geliştirme araçları listede YOKTUR.
-  Listedeki komut cihazda yoksa çıkış kodu 127 ve "bu cihazda bulunamadı" mesajı döner.
-- İzinli çalışma dizini tanımlı değilse komut çalışmaz; yalnızca çalışma alanı içinde çalışır.
-- Mutlak yol, `..`, `~`, çalışma alanı dışına çözülen sembolik bağlantılar reddedilir.
-- `.env`, `*.pem`, `*.key`, `*.jks`, `id_rsa*`, `shared_prefs` gibi hassas dosyalara erişim reddedilir.
-- `-exec`, `-delete`, `--to-command` gibi başka program çalıştırabilen argümanlar reddedilir; kabuk yoktur (|, ;, &&, > desteklenmez).
-- Zaman aşımı (varsayılan 30 sn, en çok 120 sn) ve çıktı sınırı (200 KB; fazlası okunup atılır) vardır.
-- Gerçek çıkış kodu, stdout ve stderr kullanıcıya olduğu gibi gösterilir.
-- Sınır: bu uygulama düzeyinde bir kısıtlamadır; asıl izolasyonu Android uygulama sandbox'ı sağlar.
-
-## Hafıza Gizliliği
-
-Hafıza kayıtları yalnızca cihazdaki yerel modele verilir. OpenAI/Ollama'ya gönderim varsayılan olarak KAPALIDIR;
-Ayarlar → "Hafıza ve Gizlilik" altında açıkça etkinleştirilmelidir. Hafıza kapalıysa ne kayıt ne kullanım yapılır.
-
-## İzinler
-
-Yalnızca `INTERNET` istenir. `usesCleartextTraffic=true` yalnızca LAN üzerindeki Ollama (http) içindir.
+API anahtarları kaynak kodunda yer almaz. Kullanıcı bunları Ayarlar ekranından girer; anahtarlar `SecurityManager` şifrelemesiyle yerel olarak saklanır.
 
 ## İnternet Erişimi
 
-Yerel Beyin gerçek bir dil modeli değildir; önce cihazdaki varsayılan Ollama adresini (localhost:11434) dener, yoksa basit kural tabanlı yanıt verir. OpenAI/Ollama sağlayıcıları yalnızca Ayarlar'dan seçildiğinde kullanılır.
+Yerel Beyin tamamen çevrimdışı çalışır. OpenAI/Ollama gibi ağ sağlayıcıları yalnızca kullanıcı bunları seçtiğinde ve yapılandırdığında kullanılır.

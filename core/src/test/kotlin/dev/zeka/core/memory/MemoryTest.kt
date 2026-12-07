@@ -10,7 +10,7 @@ class MemoryTest {
     @Test
     fun addAndSearch() {
         val svc = MemoryService(InMemoryMemoryStore())
-        svc.add("Kullanıcının adı Ahmet", "preference", importance = 0.9f)
+        svc.add("Kullanıcının adı Ahmet", "preference", importance = 3)
         svc.add("Proje: futbol simülasyonu", "project", tags = listOf("futbol"))
 
         val res = svc.search("futbol")

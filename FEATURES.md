@@ -1,5 +1,3 @@
-> **Uyarı:** Bu tablodaki durumlar plan düzeyindedir ve gerçek durumu yansıtmayabilir (ör. `LlmEngine.compare`, persona ayarı yoktur; Yerel Beyin gerçek bir model değildir). Doğrulanmış durum için `DURUM_RAPORU.md` dosyasına bakın.
-
 # NEXORA — Özellik Envanteri
 
 Durumlar: **Planlandı** · **Geliştiriliyor** · **Test ediliyor** · **Tamamlandı** · **Engellendi**
@@ -65,18 +63,18 @@ Durumlar: **Planlandı** · **Geliştiriliyor** · **Test ediliyor** · **Tamaml
 | 59 | Gerektiğinde onay isteme | 📋 Planlandı |
 | 60 | Görev iptal etme | ✅ Tamamlandı (görev iptali) |
 
-## Yazılım Geliştirme Merkezi
+## Yazılım Geliştirme Araçları (uygulama üretme modülü kapsam dışı)
 
 | # | Özellik | Durum |
 |---|---|---|
-| 61-85 | Sıfırdan proje, Android/web/oyun geliştirme, kod analizi, Git/GitHub, APK üretimi, yedekleme, geri alma | 📋 Planlandı (aşama 5) |
+| 61-85 | Kod okuma, hata analizi ve mevcut projelerde güvenli düzenleme hedefleri | 📋 Kısmi / yol haritası; sıfırdan uygulama üretimi kapsam dışı |
 
-## Oyun Geliştirme Laboratuvarı
+## Oyun geliştirme modülleri (kapsam dışı)
 
 | # | Özellik | Durum |
 |---|---|---|
-| 86-100 | Unity/Godot desteği, 2D/3D oyun, mekanik, fizik, yapay zekâ rakip, seviye, test, performans, varlık yönetimi | 📋 Planlandı |
-| — | 3D futbol simülasyonu (11v11, takım seçimi, kaleci YZ, zorluk, turnuva, kumanda) | 📋 Planlandı (aşama 8) |
+| 86-100 | Oyun üretme ve oyun geliştirme modülleri | ⛔ Kapsam dışı |
+| — | 3D futbol simülasyonu | ⛔ Kapsam dışı |
 
 ## Telefon Dijital İkizi
 
@@ -149,3 +147,4 @@ Durumlar: **Planlandı** · **Geliştiriliyor** · **Test ediliyor** · **Tamaml
 - ✅ Açık/koyu tema (`ThemeMode`)
 - ✅ Türkçe dil desteği
 - 📋 Erişilebilirlik iyileştirmeleri, tablet uyumu
+\n\n## Kapsam notu\n\nNEXORA tek bir asistan ve tek sohbet arayüzü olarak kalır. Uygulama üretme ve oyun üretme modülleri kapsam dışıdır. 201–260 hedeflerinin gerçek durumu `docs/FEATURE_STATUS.md` içinde ayrıca belirtilmiştir.\n

@@ -94,7 +94,7 @@ fun ProjectsScreen(container: AppContainer, onOpenMenu: () -> Unit) {
                                 Text(p.description, style = MaterialTheme.typography.bodySmall)
                             }
                             LinearProgressIndicator(
-                                progress = { p.progress },
+                                progress = p.progress,
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                             )
                             Text("Durum: ${p.status.name}", style = MaterialTheme.typography.labelMedium)

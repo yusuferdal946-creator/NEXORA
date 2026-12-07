@@ -43,7 +43,7 @@ object JsonUtil {
                     'u' -> {
                         val hex = s.substring(i + 2, minOf(i + 6, s.length))
                         sb.append(hex.toIntOrNull(16)?.toChar() ?: '?')
-                        i += 4
+                        i += 5
                     }
                     else -> sb.append(n)
                 }

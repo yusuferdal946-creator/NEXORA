@@ -45,7 +45,6 @@ fun AgentsScreen(container: AppContainer, onOpenMenu: () -> Unit) {
     var taskInput by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<AgentResult>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
-    var errorText by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -91,15 +90,8 @@ fun AgentsScreen(container: AppContainer, onOpenMenu: () -> Unit) {
                     if (taskInput.isNotBlank()) {
                         busy = true
                         scope.launch {
-                            try {
-                                results = container.orchestrator.delegate(taskInput, listOf(selectedRole))
-                                errorText = null
-                            } catch (e: Exception) {
-                                results = emptyList()
-                                errorText = "Hata: ${e.message}"
-                            } finally {
-                                busy = false
-                            }
+                            results = container.orchestrator.delegate(taskInput, listOf(selectedRole))
+                            busy = false
                         }
                     }
                 },
@@ -111,7 +103,6 @@ fun AgentsScreen(container: AppContainer, onOpenMenu: () -> Unit) {
             if (busy) {
                 CircularProgressIndicator()
             }
-            errorText?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             results.forEach { r ->
                 Card(modifier = Modifier.fillMaxWidth()) {

@@ -1,56 +1,59 @@
 package dev.zeka.app.data
 
 import android.content.Context
+import dev.zeka.app.arvon.security.SecureKeyStore
 import dev.zeka.core.settings.AppSettings
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/**
- * Ayarlar JSON olarak SharedPreferences'ta tutulur; API anahtarı JSON'a YAZILMAZ,
- * [SecretStore] ile Android Keystore üzerinden şifreli saklanır.
- * Eski sürümdeki düz metin anahtar ilk okumada otomatik ve kayıpsız taşınır.
- */
-class SettingsStore(context: Context) {
-
-    private val prefs = context.getSharedPreferences("zeka_settings", Context.MODE_PRIVATE)
-    private val secrets = SecretStore(context)
+/** Ayarları saklar; API anahtarını JSON/SharedPreferences içine düz metin yazmaz. */
+class SettingsStore(
+    context: Context,
+    private val keyStore: SecureKeyStore = SecureKeyStore(context)
+) {
+    private val prefs = context.applicationContext.getSharedPreferences("zeka_settings", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
-    @Volatile private var cachedKey: String? = null
-
-    @Synchronized
     fun load(): AppSettings {
-        val raw = prefs.getString("settings", null)
-        val base = if (raw == null) AppSettings() else try {
-            json.decodeFromString<AppSettings>(raw)
-        } catch (e: Exception) {
+        val raw = prefs.getString(KEY_SETTINGS, null)
+        val decoded = try {
+            if (raw.isNullOrBlank()) AppSettings() else json.decodeFromString<AppSettings>(raw)
+        } catch (_: Exception) {
             AppSettings()
         }
 
-        // Geçiş: eski düz metin anahtar JSON içinde ise Keystore'a taşı.
-        if (base.openAiApiKey.isNotBlank()) {
-            if (secrets.put(KEY_NAME, base.openAiApiKey)) {
-                prefs.edit().putString("settings", json.encodeToString(base.copy(openAiApiKey = ""))).apply()
-                cachedKey = base.openAiApiKey
-            }
-            // Keystore başarısızsa anahtar kaybolmasın diye bellekteki değer kullanılır.
-            return base
+        // Eski sürümlerde API anahtarı JSON içinde düz metin tutuluyordu.
+        // İlk açılışta Keystore'a taşı ve başarılı olursa eski düz metni sil.
+        val legacyKey = decoded.openAiApiKey.trim()
+        var secureKey = runCatching { keyStore.get(SecureKeyStore.OPENAI_KEY) }.getOrNull()
+        if (secureKey.isNullOrBlank() && legacyKey.isNotBlank()) {
+            runCatching { keyStore.save(SecureKeyStore.OPENAI_KEY, legacyKey) }
+                .onSuccess {
+                    secureKey = legacyKey
+                    persistWithoutSecret(decoded)
+                }
         }
-        val key = cachedKey ?: (secrets.get(KEY_NAME) ?: "").also { cachedKey = it }
-        return base.copy(openAiApiKey = key)
+        return decoded.copy(openAiApiKey = secureKey ?: legacyKey)
     }
 
-    /** @return API anahtarı güvenli biçimde saklandıysa true; Keystore başarısızsa false. */
     @Synchronized
-    fun save(settings: AppSettings): Boolean {
-        val stored = secrets.put(KEY_NAME, settings.openAiApiKey)
-        if (stored) cachedKey = settings.openAiApiKey
-        prefs.edit().putString("settings", json.encodeToString(settings.copy(openAiApiKey = ""))).apply()
-        return stored
+    fun save(settings: AppSettings) {
+        val secret = settings.openAiApiKey.trim()
+        if (secret.isNotEmpty()) {
+            // Şifreleme başarısızsa ayarı sessizce düz metin olarak kaydetme.
+            keyStore.save(SecureKeyStore.OPENAI_KEY, secret)
+        } else {
+            keyStore.delete(SecureKeyStore.OPENAI_KEY)
+        }
+        persistWithoutSecret(settings)
+    }
+
+    private fun persistWithoutSecret(settings: AppSettings) {
+        prefs.edit().putString(KEY_SETTINGS, json.encodeToString(settings.copy(openAiApiKey = ""))).apply()
     }
 
     private companion object {
-        const val KEY_NAME = "openai_api_key"
+        const val KEY_SETTINGS = "settings"
     }
 }

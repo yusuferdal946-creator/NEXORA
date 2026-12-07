@@ -16,12 +16,6 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Cihaz üstü model motoru (MediaPipe) yerel kütüphane içerir; hedef cihaz 64-bit ARM.
-        // Bu, APK boyutunu da küçültür. (x86 emülatörde yerel model çalışmaz.)
-        ndk {
-            abiFilters += listOf("arm64-v8a")
-        }
     }
 
     buildTypes {
@@ -73,11 +67,11 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
-
-    // Cihaz üstü LLM çıkarımı (internet gerektirmez). Model dosyası APK'ya GÖMÜLMEZ, indirilir.
-    implementation(libs.mediapipe.tasks.genai)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("org.json:json:20231013")
 }

@@ -61,13 +61,10 @@ class MemoryService(private val store: MemoryStore) {
         return updated
     }
     fun merge(ids: List<String>): MemoryRecord? {
-        val all = store.all()
-        val found = ids.mapNotNull { id -> all.firstOrNull { it.id == id } }
-        val first = found.firstOrNull() ?: return null
-        val merged = first.copy(content = found.joinToString(" / ") { it.content })
-        found.forEach { store.delete(it.id) }
-        store.add(merged)
-        return merged
+        val found = ids.mapNotNull { id -> store.all().firstOrNull { it.id == id } }
+        val merged = found.firstOrNull() ?: return null
+        store.delete(merged.id)
+        return store.add(merged.copy(content = found.joinToString(" / ")))
     }
     fun detectContradictions(newContent: String): List<String> {
         val contradictions = mutableListOf<String>()
@@ -84,42 +81,6 @@ class MemoryService(private val store: MemoryStore) {
         val q = query.lowercase()
         return store.all().filter { it.content.lowercase().contains(q) || it.category.lowercase().contains(q) || it.tags.any { t -> t.lowercase().contains(q) } }
     }
-    /**
-     * Sorguyla ilgili kayıtlar: sözcük örtüşmesi + önem puanı. Eşleşmeyen kayıt döndürülmez.
-     * Türkçe ekler nedeniyle 4+ harfli sözcüklerde ilk 5 harf (kök) karşılaştırılır.
-     */
-    fun relevant(query: String, limit: Int = 5): List<MemoryRecord> {
-        val qWords = words(query)
-        if (qWords.isEmpty()) return emptyList()
-        return store.all().mapNotNull { r ->
-            val rWords = words(r.content + " " + r.tags.joinToString(" "))
-            val hits = qWords.count { q -> rWords.any { w -> stemMatch(q, w) } }
-            if (hits == 0) null else r to (hits + r.importance)
-        }.sortedByDescending { it.second }.take(limit).map { it.first }
-    }
-
-    private fun words(text: String): List<String> =
-        text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 }
-
-    private fun stemMatch(a: String, b: String): Boolean {
-        if (a == b) return true
-        if (a.length < 4 || b.length < 4) return false
-        val n = minOf(5, a.length, b.length)
-        return a.take(n) == b.take(n)
-    }
-
-    /** Unut isteği için silinecek adayları (silmeden) döndürür. */
-    fun findToForget(query: String): List<MemoryRecord> {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) return emptyList()
-        return store.all().filter { it.content.lowercase().contains(q) }.ifEmpty { relevant(query, 3) }
-    }
-
-    /** Sorguyla eşleşen kayıtları siler; silinenleri döndürür. */
-    fun forget(query: String): List<MemoryRecord> =
-        findToForget(query).also { hits -> hits.forEach { store.delete(it.id) } }
-
-    fun clearAll() = store.clear()
     fun all(): List<MemoryRecord> = store.all()
     fun delete(id: String) = store.delete(id)
 }

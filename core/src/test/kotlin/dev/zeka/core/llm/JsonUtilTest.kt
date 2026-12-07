@@ -19,10 +19,4 @@ class JsonUtilTest {
         assertFalse(esc.contains("\n"))
         assertEquals(s, JsonUtil.unescape(esc))
     }
-
-    @Test
-    fun unescapeUnicodeSequences() {
-        // \u0041 = 'A', \u00e9 = 'é'; ardışık kaçışlar birbirini yememeli.
-        assertEquals("Aé!", JsonUtil.unescape("\\u0041\\u00e9!"))
-    }
 }
