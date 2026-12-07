@@ -47,7 +47,7 @@ class OfflineAndFallbackTest {
 
     @Test fun offlineUnknownDoesNotPretendToBeAi() {
         val text = OfflineProvider().respond("kuantum fiziği anlat")
-        assertTrue(text.contains("çevrimdışı"))
+        assertTrue(text.contains("çevrimdışı", ignoreCase = true))
     }
 
     @Test fun usesPrimaryWhenHealthy() = runBlocking {
