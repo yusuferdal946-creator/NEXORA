@@ -152,7 +152,7 @@ private fun InputBar(vm: ChatViewModel, container: AppContainer) {
         onResult = { result ->
             if (result.resultCode == Activity.RESULT_OK) {
                 val data = result.data
-                val text = data?.getStringArrayExtra(android.content.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim() ?: ""
+                val text = data?.getStringArrayExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim() ?: ""
                 if (text.isNotBlank()) {
                     vm.input = text
                 }

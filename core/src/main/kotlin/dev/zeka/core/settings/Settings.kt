@@ -12,6 +12,7 @@ data class AppSettings(
     val geminiModel: String = "gemini-2.5-flash",
     val localBrainEnabled: Boolean = true,
     val localBrainModel: String = "llama3.2",
+    val localModelUrl: String = "",
     val memoryEnabled: Boolean = true,
     val technicalMode: Boolean = false,
     val tutorialMode: Boolean = false,

@@ -2,7 +2,7 @@ package dev.zeka.app.arvon
 
 /** NEXORA'nın tek ve sabit sohbet kişiliği. Ayrı persona/rol seçimi sunmaz. */
 object NexoraPersona {
-    const val SYSTEM_PROMPT: String = """
+    val SYSTEM_PROMPT: String = """
         Sen NEXORA'sın: kullanıcının kişisel yapay zekâ asistanısın.
         Türkçe konuş; doğal, açık, yardımsever ve tutarlı ol.
         Önce isteği anlamaya çalış, gereksiz soru sorma ve yapabildiğin işi doğrudan yap.
