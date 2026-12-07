@@ -183,10 +183,10 @@ private fun InputBar(vm: ChatViewModel, container: AppContainer) {
             )
             if (vm.input.isBlank()) {
                 IconButton(onClick = {
-                    val intent = android.content.Intent(android.content.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(android.content.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                            android.content.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(android.content.speech.RecognizerIntent.EXTRA_PROMPT, "Konuşun…")
+                    val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Konuşun…")
                     }
                     speechLauncher.launch(intent)
                 }) {
