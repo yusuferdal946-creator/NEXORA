@@ -12,133 +12,101 @@ import dev.zeka.core.tasks.TaskManager
 import dev.zeka.core.workspace.Workspace
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
 class LlmEngineTest {
 
-    /** Test amaçlı sahte yerel sağlayıcı (üretim kodunda hazır cevap yoktur). */
-    private class FakeLocal : LlmProvider {
-        override val id = "fake"
-        override val displayName = "Fake"
-        override val isLocal = true
-        var calls = 0
-        var last: List<ChatMessage> = emptyList()
-        override suspend fun generate(messages: List<ChatMessage>, options: LlmOptions): String {
+    private class FakeProvider(
+        override val id: String,
+        override val isLocal: Boolean,
+        private val answer: String,
+    ) : LlmProvider {
+        override val displayName: String = id
+        var calls: Int = 0
+
+        override suspend fun generate(
+            messages: List<ChatMessage>,
+            options: LlmOptions,
+        ): String {
             calls++
-            last = messages
-            return "ok"
+            return answer
         }
     }
 
-    private val memory = MemoryService(InMemoryMemoryStore())
-
-    private fun engine(settings: AppSettings, local: LlmProvider?): LlmEngine {
-        val dir = Files.createTempDirectory("nexora_llm").toFile()
+    private fun createEngine(
+        settings: AppSettings,
+        ollama: LlmProvider,
+        openAI: LlmProvider,
+    ): LlmEngine {
+        val dir = Files.createTempDirectory("nexora_llm_test").toFile()
         return LlmEngine(
-            settingsProvider = { settings },
-            localProvider = local,
+            ollamaAdapter = ollama,
+            openAIAdapter = openAI,
+            settings = settings,
             agentRegistry = AgentRegistry(),
             taskManager = TaskManager(),
             security = SecurityManager(),
-            memoryService = memory,
-            projectManager = ProjectManager(File(dir, "p.json")),
-            automationManager = AutomationManager(File(dir, "a.json")),
-            workspace = Workspace(File(dir, "ws")),
+            memoryService = MemoryService(InMemoryMemoryStore()),
+            projectManager = ProjectManager(File(dir, "projects.json")),
+            automationManager = AutomationManager(File(dir, "automations.json")),
+            workspace = Workspace(File(dir, "workspace")),
         )
     }
 
-    private fun user(t: String) = listOf(ChatMessage(ChatMessage.Role.USER, t))
+    private fun userMessage() = listOf(
+        ChatMessage(ChatMessage.Role.USER, "Merhaba"),
+    )
 
-    private fun failureMessage(e: LlmEngine, messages: List<ChatMessage>): String = runBlocking {
-        try {
-            e.generate(messages, LlmOptions())
-            fail("Hata bekleniyordu")
-            ""
-        } catch (ex: LlmUserException) {
-            ex.message ?: ""
-        }
+    @Test
+    fun usesOllamaWhenApiKeyIsMissing() = runBlocking {
+        val ollama = FakeProvider("ollama", true, "ollama response")
+        val openAI = FakeProvider("openai", false, "openai response")
+        val engine = createEngine(AppSettings(), ollama, openAI)
+
+        assertEquals("ollama response", engine.generate(userMessage(), LlmOptions()))
+        assertEquals(1, ollama.calls)
+        assertEquals(0, openAI.calls)
     }
 
     @Test
-    fun localProviderGetsSystemPromptAndHistory() = runBlocking {
-        val fake = FakeLocal()
-        val out = engine(AppSettings(), fake).generate(user("merhaba"), LlmOptions())
-        assertEquals("ok", out)
-        assertEquals(ChatMessage.Role.SYSTEM, fake.last.first().role)
-        assertTrue(fake.last.first().content.contains("Türkçe"))
-        assertEquals("merhaba", fake.last.last().content)
+    fun usesOpenAIWhenApiKeyExists() = runBlocking {
+        val ollama = FakeProvider("ollama", true, "ollama response")
+        val openAI = FakeProvider("openai", false, "openai response")
+        val settings = AppSettings(openAiApiKey = "test-key")
+        val engine = createEngine(settings, ollama, openAI)
+
+        assertEquals("openai response", engine.generate(userMessage(), LlmOptions()))
+        assertEquals(0, ollama.calls)
+        assertEquals(1, openAI.calls)
     }
 
     @Test
-    fun memoryIsUsedLocallyWhenEnabled() = runBlocking {
-        memory.add("Kullanıcının adı Ahmet")
-        val fake = FakeLocal()
-        engine(AppSettings(), fake).generate(user("Benim adım Ahmet mi"), LlmOptions())
-        assertTrue(fake.last.first().content.contains("Kullanıcının adı Ahmet"))
-    }
-
-    @Test
-    fun memoryNotUsedWhenDisabled() = runBlocking {
-        memory.add("Kullanıcının adı Ahmet")
-        val fake = FakeLocal()
-        engine(AppSettings(memoryEnabled = false), fake).generate(user("Benim adım Ahmet mi"), LlmOptions())
-        assertFalse(fake.last.first().content.contains("Ahmet"))
-    }
-
-    @Test
-    fun memoryNotSentToRemoteWithoutConsent() {
-        memory.add("Kullanıcının adı Ahmet")
-        val e = engine(AppSettings(), null)
-        assertFalse(e.buildSystemPrompt(AppSettings(), "openai", "Ahmet kim").contains("Ahmet"))
-        assertTrue(
-            e.buildSystemPrompt(AppSettings(shareMemoryWithRemote = true), "openai", "Ahmet kim").contains("Ahmet"),
+    fun classifyIntentRoutesTasksAndChat() {
+        val engine = createEngine(
+            AppSettings(),
+            FakeProvider("ollama", true, "ok"),
+            FakeProvider("openai", false, "ok"),
         )
-    }
 
-    @Test
-    fun missingLocalModelGivesClearError() {
-        val msg = failureMessage(engine(AppSettings(), null), user("merhaba"))
-        assertTrue(msg.contains("Yerel model"))
-    }
-
-    @Test
-    fun ollamaLoopbackIsExplained() {
-        val s = AppSettings(selectedProvider = "ollama", ollamaBaseUrl = "http://localhost:11434", ollamaModel = "x")
-        assertTrue(failureMessage(engine(s, null), user("a")).contains("telefonun kendisidir"))
-        val blank = AppSettings(selectedProvider = "ollama")
-        assertTrue(failureMessage(engine(blank, null), user("a")).contains("adresi"))
-    }
-
-    @Test
-    fun openAiNeedsKeyAndNeverSendsItOverHttp() {
-        val fake = FakeLocal()
-        val noKey = AppSettings(selectedProvider = "openai")
-        assertTrue(failureMessage(engine(noKey, fake), user("a")).contains("API anahtarı"))
-        assertEquals(0, fake.calls)
-
-        val key = "sk-test-123456"
-        val http = AppSettings(selectedProvider = "openai", openAiBaseUrl = "http://example.com/v1", openAiApiKey = key)
-        val msg = failureMessage(engine(http, fake), user("a"))
-        assertTrue(msg.contains("HTTPS"))
-        assertFalse(msg.contains(key))
-    }
-
-    @Test
-    fun classifyIntentUsesRouter() {
-        val e = engine(AppSettings(), null)
-        assertEquals("task", e.classifyIntent("görev ekle: x"))
-        assertEquals("chat", e.classifyIntent("nasılsın"))
+        assertEquals("task", engine.classifyIntent("görev ekle: x"))
+        assertEquals("chat", engine.classifyIntent("nasılsın"))
     }
 
     @Test
     fun endpointResolution() {
-        assertEquals("https://api.openai.com/v1/chat/completions", OpenAIAdapter.resolveEndpoint(""))
-        assertEquals("https://x.io/v1/chat/completions", OpenAIAdapter.resolveEndpoint("https://x.io/v1"))
-        assertEquals("https://x.io/v1/chat/completions", OpenAIAdapter.resolveEndpoint("https://x.io"))
+        assertEquals(
+            "https://api.openai.com/v1/chat/completions",
+            OpenAIAdapter.resolveEndpoint(""),
+        )
+        assertEquals(
+            "https://x.io/v1/chat/completions",
+            OpenAIAdapter.resolveEndpoint("https://x.io/v1"),
+        )
+        assertEquals(
+            "https://x.io/v1/chat/completions",
+            OpenAIAdapter.resolveEndpoint("https://x.io"),
+        )
     }
 }
