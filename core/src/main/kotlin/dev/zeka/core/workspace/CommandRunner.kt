@@ -39,8 +39,8 @@ class ProcessCommandRunner(
     override suspend fun run(
         workDir: File,
         command: List<String>,
-        timeoutMs: Long = 120_000,
-        requireConfirmation: Boolean = false,
+        timeoutMs: Long,
+        requireConfirmation: Boolean,
     ): CommandResult {
         val commandHead = command.firstOrNull() ?: return CommandResult(-1, "", "Boş komut")
         if (commandHead !in policy.allowedCommands) return CommandResult(-1, "", "İzin verilmeyen komut: $commandHead")

@@ -61,10 +61,12 @@ class MemoryService(private val store: MemoryStore) {
         return updated
     }
     fun merge(ids: List<String>): MemoryRecord? {
-        val found = ids.mapNotNull { id -> store.all().firstOrNull { it.id == id } }
-        val merged = found.firstOrNull() ?: return null
-        store.delete(merged.id)
-        return store.add(merged.copy(content = found.joinToString(" / ")))
+        val found = ids.distinct().mapNotNull(::get)
+        if (found.isEmpty()) return null
+        val merged = found.first().copy(content = found.joinToString(" / ") { it.content })
+        found.forEach { store.delete(it.id) }
+        store.add(merged)
+        return merged
     }
     fun detectContradictions(newContent: String): List<String> {
         val contradictions = mutableListOf<String>()
@@ -81,6 +83,9 @@ class MemoryService(private val store: MemoryStore) {
         val q = query.lowercase()
         return store.all().filter { it.content.lowercase().contains(q) || it.category.lowercase().contains(q) || it.tags.any { t -> t.lowercase().contains(q) } }
     }
+    fun findToForget(query: String): List<MemoryRecord> = search(query)
+
     fun all(): List<MemoryRecord> = store.all()
     fun delete(id: String) = store.delete(id)
+    fun clearAll() = store.clear()
 }

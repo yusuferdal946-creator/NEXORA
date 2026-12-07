@@ -454,7 +454,7 @@ class ActionDispatcher(
             "Çalışma alanında şu komut çalıştırılacak:\n  ${argv.joinToString(" ")}",
             RiskLevel.HIGH,
         ) {
-            val res = commandRunner.run(java.io.File(workspace.rootPath()), argv, 30_000, userConfirmed = true)
+            val res = commandRunner.run(java.io.File(workspace.rootPath()), argv, 30_000, requireConfirmation = true)
             buildString {
                 append("Komut: ").append(argv.joinToString(" ")).append("\n")
                 append("Çıkış kodu: ").append(res.exitCode).append(if (res.succeeded) " (başarılı)" else " (BAŞARISIZ)")
